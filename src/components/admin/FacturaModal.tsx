@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { X, Printer, CheckCircle } from 'lucide-react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { ScrollProgressIndicator } from '../ui/ScrollProgressIndicator';
-import { getSARConfig } from '../../services/adminService';
+import { getSARConfig, updateFactura } from '../../services/adminService';
 
 function numeroALetras(num: number): string {
   if (num === 0) return 'CERO LEMPIRAS CON CERO CENTAVOS';
@@ -64,9 +64,21 @@ interface FacturaModalProps {
   onClose: () => void;
   pedido: any;
   isClientView?: boolean;
+  onFacturaUpdated?: (pedidoId: string, updates: { factura_fecha?: string; factura_fiscal?: string }) => void;
 }
 
-export function FacturaModal({ isOpen, onClose, pedido }: FacturaModalProps) {
+function toLocalDateInput(dateSource?: string | Date | null): string {
+  const d = dateSource ? new Date(dateSource) : new Date();
+  if (isNaN(d.getTime())) {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60 * 1000);
+    return local.toISOString().split('T')[0];
+  }
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60 * 1000);
+  return local.toISOString().split('T')[0];
+}
+
+export function FacturaModal({ isOpen, onClose, pedido, onFacturaUpdated }: FacturaModalProps) {
   useLockBodyScroll(isOpen);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [sarConfig, setSarConfig] = useState<any>(null);
@@ -145,10 +157,14 @@ export function FacturaModal({ isOpen, onClose, pedido }: FacturaModalProps) {
         setClienteRazonSocial(pedido.cliente_razon_social || '');
         setCondicionPago('CONTADO'); // Default
         
-        const now = new Date();
-        const offset = now.getTimezoneOffset();
-        const local = new Date(now.getTime() - (offset*60*1000));
-        setFacturaFecha(local.toISOString().split('T')[0]);
+        // Usar la fecha guardada de la factura; si no existe, usar fecha del pedido y por último la fecha actual
+        if (pedido.factura_fecha) {
+          setFacturaFecha(String(pedido.factura_fecha).split('T')[0]);
+        } else if (pedido.updated_at || pedido.created_at) {
+          setFacturaFecha(toLocalDateInput(pedido.updated_at || pedido.created_at));
+        } else {
+          setFacturaFecha(toLocalDateInput());
+        }
         
         const loadSAR = async () => {
           try {
@@ -217,6 +233,25 @@ export function FacturaModal({ isOpen, onClose, pedido }: FacturaModalProps) {
   const handlePrint = async () => {
     const printContent = document.getElementById('factura-content');
     if (!printContent) return;
+
+    // Persistir la fecha de emisión y número fiscal en la factura al imprimir
+    if (pedido?.factura_id) {
+      try {
+        const payload: { fecha_emision?: string; numero_fiscal?: string } = {
+          fecha_emision: facturaFecha,
+        };
+        if (numeroFiscalLocal) {
+          payload.numero_fiscal = numeroFiscalLocal;
+        }
+        await updateFactura(pedido.factura_id, payload);
+        onFacturaUpdated?.(pedido.id, {
+          factura_fecha: facturaFecha,
+          factura_fiscal: numeroFiscalLocal || pedido.factura_fiscal,
+        });
+      } catch (err) {
+        console.error('Error al guardar fecha de factura:', err);
+      }
+    }
 
     // Actualizar campos editables
     printContent.querySelectorAll('input[type="text"], input[type="date"], textarea').forEach(el => {
@@ -608,13 +643,17 @@ export function FacturaModal({ isOpen, onClose, pedido }: FacturaModalProps) {
                 </thead>
                 <tbody className="divide-y divide-[#e5e7eb]">
                   {pedido.detalles?.map((det: any, index: number) => {
-                    const unitPrice = Number(det.subtotal) / Number(det.cantidad);
+                    const qty = Number(det.cantidad) || 1;
+                    const unitDiscount = Number(det.descuento_unitario) || 0;
+                    const totalDiscount = unitDiscount * qty;
+                    const netUnitPrice = Number(det.subtotal) / qty;
+                    const grossUnitPrice = netUnitPrice + unitDiscount;
                     return (
                       <tr key={index} className="bg-white">
                         <td className="px-2 py-1.5 text-center align-top">{Number(det.cantidad)}</td>
                         <td className="px-2 py-1.5 align-top font-medium">{det.producto_nombre}</td>
-                        <td className="px-2 py-1.5 text-right align-top text-[#4b5563]">{unitPrice.toFixed(2)}</td>
-                        <td className="px-2 py-1.5 text-right align-top text-[#4b5563]">0.00</td>
+                        <td className="px-2 py-1.5 text-right align-top text-[#4b5563]">{grossUnitPrice.toFixed(2)}</td>
+                        <td className="px-2 py-1.5 text-right align-top text-[#4b5563]">{totalDiscount.toFixed(2)}</td>
                         <td className="px-2 py-1.5 text-right font-bold align-top">{Number(det.subtotal).toFixed(2)}</td>
                       </tr>
                     );

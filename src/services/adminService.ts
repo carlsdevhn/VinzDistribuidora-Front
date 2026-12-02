@@ -242,3 +242,17 @@ export async function addDetallePedido(data: { pedido: string | number, producto
   }
   return response.json();
 }
+
+
+export async function updateFactura(id: string, data: { fecha_emision?: string; numero_fiscal?: string }) {
+  const response = await fetch(`${API_URL}/facturas/${id}/`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(errText);
+  }
+  return response.json();
+}

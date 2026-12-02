@@ -11,6 +11,9 @@ interface ProductImmersiveModalProps {
     nombre: string;
     descripcion?: string;
     precio_unitario: string;
+    precio_original?: string | null;
+    descuento_activo?: boolean;
+    descuento_porcentaje?: string | number;
     categoria_nombre: string;
     imagen_url?: string;
     exento_isv?: boolean;
@@ -155,13 +158,27 @@ export function ProductImmersiveModal({ producto, onClose }: ProductImmersiveMod
 
           {/* Price */}
           <div className="flex-shrink-0 mb-6">
-            <span className="text-on-surface-variant/60 dark:text-white/40 text-xs uppercase tracking-widest block mb-1">Precio</span>
-            <span
-              className="font-black text-primary dark:text-[#e3b54a]"
-              style={{ fontSize: 'clamp(1.8rem, 3vw, 2.2rem)', lineHeight: 1 }}
-            >
-              L {parseFloat(producto.precio_unitario).toFixed(2)}
-            </span>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-on-surface-variant/60 dark:text-white/40 text-xs uppercase tracking-widest">Precio</span>
+              {producto.descuento_activo && Number(producto.descuento_porcentaje) > 0 && producto.precio_original && (
+                <span className="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                  -{Number(producto.descuento_porcentaje)}% OFF
+                </span>
+              )}
+            </div>
+            <div className="flex items-baseline gap-3">
+              <span
+                className="font-black text-primary dark:text-[#e3b54a]"
+                style={{ fontSize: 'clamp(1.8rem, 3vw, 2.2rem)', lineHeight: 1 }}
+              >
+                L {parseFloat(producto.precio_unitario).toFixed(2)}
+              </span>
+              {producto.descuento_activo && Number(producto.descuento_porcentaje) > 0 && producto.precio_original && (
+                <span className="text-base text-on-surface-variant/50 dark:text-white/40 line-through font-semibold">
+                  L {parseFloat(producto.precio_original).toFixed(2)}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Quantity + CTA — misma fila */}

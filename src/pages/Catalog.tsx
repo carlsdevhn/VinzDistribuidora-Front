@@ -9,6 +9,9 @@ interface Producto {
   nombre: string;
   descripcion: string;
   precio_unitario: string;
+  precio_original?: string | null;
+  descuento_activo?: boolean;
+  descuento_porcentaje?: string | number;
   categoria_nombre: string;
   unidad_minima: number;
   stock_disponible: number;
@@ -89,6 +92,13 @@ export function Catalog() {
           {/* Overlay sutil (se eliminó el gradiente crema que desenfocaba la imagen) */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent dark:from-black/60 dark:to-transparent"></div>
           
+          {/* Badge de descuento */}
+          {prod.descuento_activo && Number(prod.descuento_porcentaje) > 0 && prod.precio_original && (
+            <div className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-rose-600 text-white text-[10px] sm:text-xs font-extrabold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full shadow-lg">
+              -{Number(prod.descuento_porcentaje)}%
+            </div>
+          )}
+
           {/* Insignia de carrito en la imagen si ya hay unidades */}
           {qty > 0 && (
             <div className="absolute top-2 right-2 sm:top-3 sm:right-3 bg-black/70 backdrop-blur-sm text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 sm:px-3 sm:py-1 rounded-full border border-white/10 shadow-lg">
@@ -106,9 +116,20 @@ export function Catalog() {
           </div>
           
           <div className="mt-auto flex justify-between items-center pt-2 sm:pt-4">
-            <span className="text-base sm:text-xl font-bold text-on-surface/90 dark:text-white/90 transition-colors">
-              L {parseFloat(prod.precio_unitario).toFixed(2)}
-            </span>
+            {prod.descuento_activo && Number(prod.descuento_porcentaje) > 0 && prod.precio_original ? (
+              <div className="flex flex-col leading-tight">
+                <span className="text-[11px] sm:text-xs text-on-surface-variant/60 dark:text-white/40 line-through">
+                  L {parseFloat(prod.precio_original).toFixed(2)}
+                </span>
+                <span className="text-base sm:text-xl font-bold text-rose-600 dark:text-rose-400 transition-colors">
+                  L {parseFloat(prod.precio_unitario).toFixed(2)}
+                </span>
+              </div>
+            ) : (
+              <span className="text-base sm:text-xl font-bold text-on-surface/90 dark:text-white/90 transition-colors">
+                L {parseFloat(prod.precio_unitario).toFixed(2)}
+              </span>
+            )}
             
             <button 
               className={`${btnText} font-bold text-base sm:text-lg w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-300 opacity-80 group-hover:opacity-100 hover:scale-110 shadow-lg`}

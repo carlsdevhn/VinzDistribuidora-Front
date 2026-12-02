@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Edit2, Search, Trash2, FileText } from 'lucide-react';
+import { Plus, Edit2, Search, Trash2, FileText, Tag, Check } from 'lucide-react';
 import { getProductos, getCategorias, createProducto, updateProducto, deleteProducto } from '../../services/adminService';
 import { QuoteModal } from '../../components/admin/QuoteModal';
 import { AdminProductCardSkeleton } from '../../components/ui/Skeleton';
@@ -10,6 +10,9 @@ interface Producto {
   nombre: string;
   descripcion: string;
   precio_unitario: string;
+  precio_con_descuento?: string | null;
+  descuento_activo?: boolean;
+  descuento_porcentaje?: string | number;
   categoria_nombre: string;
   imagen_url?: string;
   estado?: boolean;
@@ -24,6 +27,8 @@ export function ProductManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [imagenFile, setImagenFile] = useState<File | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [discountDrafts, setDiscountDrafts] = useState<Record<string, string>>({});
+  const [savingDiscountId, setSavingDiscountId] = useState<string | null>(null);
 
   useLockBodyScroll(isModalOpen || isQuoteModalOpen);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -47,7 +52,9 @@ export function ProductManager() {
     unidad_minima: 1,
     categoria: '',
     imagen_url: '',
-    estado: true
+    estado: true,
+    descuento_activo: false,
+    descuento_porcentaje: ''
   });
 
   const fetchData = async () => {
@@ -87,7 +94,9 @@ export function ProductManager() {
       unidad_minima: 1,
       categoria: cat ? cat.id : (categorias.length > 0 ? categorias[0].id : ''),
       imagen_url: prod.imagen_url || '',
-      estado: prod.estado !== undefined ? prod.estado : true
+      estado: prod.estado !== undefined ? prod.estado : true,
+      descuento_activo: Boolean(prod.descuento_activo),
+      descuento_porcentaje: prod.descuento_porcentaje && Number(prod.descuento_porcentaje) > 0 ? String(Number(prod.descuento_porcentaje)) : ''
     });
     setEditingId(prod.id);
     setImagenFile(null);
@@ -95,7 +104,7 @@ export function ProductManager() {
   };
 
   const handleAddNew = () => {
-    setFormData({ nombre: '', codigo_sku: '', descripcion: '', precio_unitario: '', unidad_minima: 1, categoria: categorias.length > 0 ? categorias[0].id : '', imagen_url: '', estado: true });
+    setFormData({ nombre: '', codigo_sku: '', descripcion: '', precio_unitario: '', unidad_minima: 1, categoria: categorias.length > 0 ? categorias[0].id : '', imagen_url: '', estado: true, descuento_activo: false, descuento_porcentaje: '' });
     setEditingId(null);
     setImagenFile(null);
     setIsModalOpen(true);
@@ -124,6 +133,9 @@ export function ProductManager() {
       data.append('unidad_minima', formData.unidad_minima.toString());
       data.append('categoria', formData.categoria);
       data.append('estado', formData.estado ? 'true' : 'false');
+      const pct = Math.min(Math.max(parseFloat(formData.descuento_porcentaje) || 0, 0), 99);
+      data.append('descuento_activo', formData.descuento_activo && pct > 0 ? 'true' : 'false');
+      data.append('descuento_porcentaje', pct.toFixed(2));
       
       if (imagenFile) {
         data.append('imagen', imagenFile);
@@ -152,6 +164,66 @@ export function ProductManager() {
     } catch (error: any) {
       console.error("Error al cambiar estado:", error);
       alert(`Error al cambiar estado: ${error.message}`);
+    }
+  };
+
+  const handleToggleCardDiscount = async (prod: Producto, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const isCurrentlyOpen = Boolean(prod.descuento_activo) || discountDrafts[prod.id] !== undefined;
+
+    if (isCurrentlyOpen) {
+      // Desactivar descuento
+      setDiscountDrafts(prev => {
+        const next = { ...prev };
+        delete next[prod.id];
+        return next;
+      });
+      if (prod.descuento_activo) {
+        try {
+          setSavingDiscountId(prod.id);
+          const updated = await updateProducto(prod.id, { descuento_activo: false });
+          setProductos(prev => prev.map(p => p.id === prod.id ? { ...p, ...updated } : p));
+        } catch (error: any) {
+          console.error("Error al desactivar descuento:", error);
+          alert(`Error al desactivar descuento: ${error.message}`);
+        } finally {
+          setSavingDiscountId(null);
+        }
+      }
+    } else {
+      // Abrir editor de descuento en la tarjeta
+      const currentPct = Number(prod.descuento_porcentaje || 0);
+      setDiscountDrafts(prev => ({
+        ...prev,
+        [prod.id]: currentPct > 0 ? String(currentPct) : '10'
+      }));
+    }
+  };
+
+  const handleSaveCardDiscount = async (prod: Producto, e?: React.FormEvent | React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const raw = discountDrafts[prod.id] ?? String(Number(prod.descuento_porcentaje || 0));
+    const pct = Math.min(Math.max(parseFloat(raw) || 0, 0), 99);
+    if (pct <= 0) {
+      alert('Ingresa un porcentaje de descuento mayor a 0%');
+      return;
+    }
+    try {
+      setSavingDiscountId(prod.id);
+      const updated = await updateProducto(prod.id, {
+        descuento_activo: true,
+        descuento_porcentaje: pct.toFixed(2)
+      });
+      setProductos(prev => prev.map(p => p.id === prod.id ? { ...p, ...updated } : p));
+      setDiscountDrafts(prev => ({ ...prev, [prod.id]: String(pct) }));
+    } catch (error: any) {
+      console.error("Error al guardar descuento:", error);
+      alert(`Error al guardar descuento: ${error.message}`);
+    } finally {
+      setSavingDiscountId(null);
     }
   };
 
@@ -253,12 +325,21 @@ export function ProductManager() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 md:gap-8">
-          {filteredProducts.map(prod => (
-            <div key={prod.id} className={`group relative bg-white dark:bg-[#0f0f0f] border border-outline-variant/80 dark:border-white/5 rounded-xl md:rounded-2xl overflow-hidden hover:border-tertiary/60 dark:hover:border-[#e3b54a]/50 transition-all duration-500 shadow-md hover:shadow-xl dark:shadow-none ${prod.estado === false ? 'opacity-60 grayscale' : ''}`}>
+          {filteredProducts.map(prod => {
+            const hasActiveDiscount = Boolean(prod.descuento_activo && Number(prod.descuento_porcentaje) > 0);
+            const isDiscountExpanded = hasActiveDiscount || discountDrafts[prod.id] !== undefined;
+            const draftPct = discountDrafts[prod.id] ?? (Number(prod.descuento_porcentaje || 0) > 0 ? String(Number(prod.descuento_porcentaje)) : '');
+            const basePrice = parseFloat(prod.precio_unitario || '0');
+            const discountedPrice = prod.precio_con_descuento
+              ? parseFloat(prod.precio_con_descuento)
+              : basePrice * (1 - (Number(prod.descuento_porcentaje || 0) / 100));
+
+            return (
+            <div key={prod.id} className={`group relative flex flex-col bg-white dark:bg-[#0f0f0f] border border-outline-variant/80 dark:border-white/5 rounded-xl md:rounded-2xl overflow-hidden hover:border-tertiary/60 dark:hover:border-[#e3b54a]/50 transition-all duration-500 shadow-md hover:shadow-xl dark:shadow-none ${prod.estado === false ? 'opacity-60 grayscale' : ''}`}>
               
               <button
                 onClick={(e) => handleToggleEstado(prod, e)}
-                className={`absolute top-4 left-4 z-40 w-10 h-5 rounded-full transition-colors duration-300 flex items-center px-0.5 shadow-md ${
+                className={`absolute top-3 left-3 md:top-4 md:left-4 z-40 w-10 h-5 rounded-full transition-colors duration-300 flex items-center px-0.5 shadow-md ${
                   prod.estado !== false ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-red-400 dark:bg-red-900/50 hover:bg-red-500'
                 }`}
                 title={prod.estado !== false ? "Deshabilitar" : "Habilitar"}
@@ -285,25 +366,101 @@ export function ProductManager() {
                   }}
                   className={`w-24 md:w-40 relative z-20 drop-shadow-md ${prod.imagen_url && prod.imagen_url !== "null" ? 'object-contain h-full' : 'opacity-60 dark:opacity-30 mix-blend-multiply dark:mix-blend-screen dark:grayscale'}`}
                 />
+
+                {/* Badge de descuento activo */}
+                {hasActiveDiscount && (
+                  <span className="absolute bottom-3 left-3 z-30 bg-rose-600 text-white text-[10px] md:text-xs font-extrabold px-2 py-0.5 rounded-full shadow-md">
+                    -{Number(prod.descuento_porcentaje)}%
+                  </span>
+                )}
                 
-                {/* Hover Action */}
-                <button onClick={() => handleEdit(prod)} className="absolute top-2 right-2 md:top-4 md:right-4 z-30 bg-white/80 dark:bg-black/50 backdrop-blur-md p-2 md:p-3 rounded-full text-tertiary dark:text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-tertiary hover:text-white dark:hover:bg-[#e3b54a] dark:hover:text-black shadow-md dark:shadow-none">
-                  <Edit2 className="w-3 h-3 md:w-4 md:h-4" />
+                {/* Botón de Editar: siempre visible en móvil, hover en escritorio */}
+                <button
+                  onClick={() => handleEdit(prod)}
+                  title="Editar producto"
+                  aria-label="Editar producto"
+                  className="absolute top-3 right-3 md:top-4 md:right-4 z-30 bg-white/95 dark:bg-black/75 backdrop-blur-md p-2 md:p-3 rounded-full text-tertiary dark:text-[#e3b54a] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all hover:bg-tertiary hover:text-white dark:hover:bg-[#e3b54a] dark:hover:text-black shadow-md border border-outline-variant/40 dark:border-white/15"
+                >
+                  <Edit2 className="w-3.5 h-3.5 md:w-4 md:h-4" />
                 </button>
               </div>
 
-              <div className="p-3 md:p-6 relative z-20 bg-white dark:bg-transparent -mt-2 rounded-t-xl md:rounded-t-2xl shadow-[0_-10px_20px_rgba(0,0,0,0.02)] dark:shadow-none border-t border-outline-variant/30 dark:border-transparent pt-3 md:pt-4">
+              <div className="p-3 md:p-6 flex flex-col flex-1 relative z-20 bg-white dark:bg-transparent -mt-2 rounded-t-xl md:rounded-t-2xl shadow-[0_-10px_20px_rgba(0,0,0,0.02)] dark:shadow-none border-t border-outline-variant/30 dark:border-transparent pt-3 md:pt-4">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-2 md:mb-3 gap-1 md:gap-0">
                   <span className="text-[8px] md:text-[10px] tracking-widest uppercase text-tertiary dark:text-[#e3b54a] font-bold bg-surface dark:bg-[#0f0f0f] px-2 md:px-3 py-1 md:py-1.5 rounded-full border border-outline-variant/50 dark:border-white/5 line-clamp-1">
                     {prod.categoria_nombre}
                   </span>
-                  <span className="text-sm md:text-xl font-bold text-primary dark:text-white">L {prod.precio_unitario}</span>
+                  {hasActiveDiscount ? (
+                    <div className="flex flex-col items-start md:items-end leading-tight">
+                      <span className="text-[10px] md:text-xs text-on-surface-variant/60 dark:text-white/40 line-through">
+                        L {basePrice.toFixed(2)}
+                      </span>
+                      <span className="text-sm md:text-xl font-bold text-rose-600 dark:text-rose-400">
+                        L {discountedPrice.toFixed(2)}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-sm md:text-xl font-bold text-primary dark:text-white">L {basePrice.toFixed(2)}</span>
+                  )}
                 </div>
                 <h3 className="text-sm md:text-2xl font-headline-lg text-primary dark:text-white mb-1 md:mb-2 line-clamp-2 md:line-clamp-1 group-hover:text-tertiary dark:group-hover:text-[#e3b54a] transition-colors">{prod.nombre}</h3>
-                <p className="text-on-surface-variant/80 dark:text-white/40 text-[10px] md:text-sm line-clamp-2 md:line-clamp-2 leading-relaxed">{prod.descripcion}</p>
+                <p className="text-on-surface-variant/80 dark:text-white/40 text-[10px] md:text-sm line-clamp-2 md:line-clamp-2 leading-relaxed mb-3">{prod.descripcion}</p>
+
+                {/* Apartado de Descuento dentro de la tarjeta */}
+                <div className="mt-auto pt-2.5 border-t border-outline-variant/30 dark:border-white/10">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1 text-[10px] md:text-xs font-bold uppercase tracking-wider text-on-surface-variant dark:text-white/70">
+                      <Tag className="w-3 h-3 text-tertiary dark:text-[#e3b54a]" />
+                      Descuento
+                    </span>
+                    <button
+                      type="button"
+                      disabled={savingDiscountId === prod.id}
+                      onClick={(e) => handleToggleCardDiscount(prod, e)}
+                      className={`w-9 h-5 rounded-full transition-colors duration-300 flex items-center px-0.5 ${
+                        isDiscountExpanded ? 'bg-tertiary dark:bg-[#e3b54a]' : 'bg-gray-300 dark:bg-white/15'
+                      }`}
+                      title={isDiscountExpanded ? 'Desactivar descuento' : 'Activar descuento'}
+                    >
+                      <div className={`w-4 h-4 rounded-full bg-white dark:bg-black shadow-sm transition-transform duration-300 ${
+                        isDiscountExpanded ? 'translate-x-4' : 'translate-x-0'
+                      }`} />
+                    </button>
+                  </div>
+
+                  {isDiscountExpanded && (
+                    <form
+                      onSubmit={(e) => handleSaveCardDiscount(prod, e)}
+                      className="mt-2 flex items-center gap-1.5"
+                    >
+                      <div className="relative flex-1">
+                        <input
+                          type="number"
+                          min="1"
+                          max="99"
+                          step="0.5"
+                          placeholder="10"
+                          value={draftPct}
+                          onChange={(e) => setDiscountDrafts(prev => ({ ...prev, [prod.id]: e.target.value }))}
+                          className="w-full bg-surface dark:bg-[#1a1a1a] border border-outline-variant/50 dark:border-white/15 rounded-lg py-1 pl-2 pr-6 text-xs font-bold text-on-surface dark:text-white focus:outline-none focus:border-tertiary dark:focus:border-[#e3b54a]"
+                        />
+                        <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-on-surface-variant/60 dark:text-white/50">%</span>
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={savingDiscountId === prod.id}
+                        title="Aplicar descuento"
+                        className="p-1.5 rounded-lg bg-tertiary text-white dark:bg-[#e3b54a] dark:text-black hover:opacity-90 transition-opacity disabled:opacity-50"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -365,6 +522,59 @@ export function ProductManager() {
                     >
                       <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 ${formData.estado ? 'translate-x-6' : 'translate-x-1'}`} />
                     </button>
+                  </div>
+
+                  {/* Apartado de Descuento en el modal */}
+                  <div className="md:col-span-2 bg-surface-variant/30 dark:bg-[#1a1a1a] p-5 rounded-2xl border border-outline-variant/40 dark:border-white/10 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-bold text-sm text-on-surface dark:text-white flex items-center gap-2">
+                          <Tag className="w-4 h-4 text-tertiary dark:text-[#e3b54a]" />
+                          Descuento del Producto
+                        </h3>
+                        <p className="text-xs text-on-surface-variant/70 dark:text-white/50 mt-0.5">Activa un porcentaje de descuento promocional para este producto.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setFormData({
+                          ...formData,
+                          descuento_activo: !formData.descuento_activo,
+                          descuento_porcentaje: !formData.descuento_activo && !formData.descuento_porcentaje ? '10' : formData.descuento_porcentaje
+                        })}
+                        className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${formData.descuento_activo ? 'bg-tertiary dark:bg-[#e3b54a]' : 'bg-gray-400 dark:bg-gray-600'}`}
+                      >
+                        <span className={`inline-block h-5 w-5 transform rounded-full bg-white dark:bg-black shadow-md transition-transform duration-300 ${formData.descuento_activo ? 'translate-x-6' : 'translate-x-1'}`} />
+                      </button>
+                    </div>
+
+                    {formData.descuento_activo && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-outline-variant/30 dark:border-white/10">
+                        <div>
+                          <label className="block text-xs font-semibold mb-1.5 text-on-surface-variant dark:text-white/60 uppercase tracking-wide">Porcentaje (%)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="99"
+                            step="0.5"
+                            value={formData.descuento_porcentaje}
+                            onChange={e => setFormData({...formData, descuento_porcentaje: e.target.value})}
+                            placeholder="Ej. 10"
+                            className="w-full bg-white dark:bg-[#0f0f0f] border border-outline-variant/50 dark:border-white/10 rounded-xl py-2.5 px-4 text-sm text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-tertiary/50 dark:focus:ring-[#e3b54a]/50 transition-all shadow-sm"
+                          />
+                        </div>
+                        <div className="flex flex-col justify-center bg-white/70 dark:bg-black/30 rounded-xl px-4 py-2.5 border border-outline-variant/30 dark:border-white/10">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant/70 dark:text-white/50">Precio Final Estimado</span>
+                          <div className="flex items-baseline gap-2 mt-0.5">
+                            <span className="text-xs line-through text-on-surface-variant/50 dark:text-white/40">
+                              L {(parseFloat(formData.precio_unitario) || 0).toFixed(2)}
+                            </span>
+                            <span className="text-lg font-black text-rose-600 dark:text-rose-400">
+                              L {((parseFloat(formData.precio_unitario) || 0) * (1 - Math.min(Math.max(parseFloat(formData.descuento_porcentaje) || 0, 0), 99) / 100)).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
                   <div className="md:col-span-2 mt-2">

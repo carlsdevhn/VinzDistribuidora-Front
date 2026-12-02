@@ -15,7 +15,7 @@ export function OrderManager() {
   const [isProdModalOpen, setIsProdModalOpen] = useState(false);
   const [isFacturaModalOpen, setIsFacturaModalOpen] = useState(false);
   const [filterTab, setFilterTab] = useState<'Pendientes' | 'Transito' | 'Historial'>('Pendientes');
-  
+
   // Edición de Pedido
   const [isEditMode, setIsEditMode] = useState(false);
   const [editDetails, setEditDetails] = useState<any[]>([]);
@@ -47,14 +47,14 @@ export function OrderManager() {
       setIsAddProductModalOpen(false);
       setNewProductId('');
       setNewProductQuantity(1);
-      
+
       // Recargar detalles del pedido
       const res = await getPedidos();
       const items = res.results || res;
       setPedidos(items);
       const updatedOrder = items.find((p: any) => p.id === selectedOrder.id);
       if (updatedOrder) setSelectedOrder(updatedOrder);
-      
+
       alert('Producto agregado exitosamente');
     } catch (e: any) {
       alert(e.message || 'Error al agregar producto');
@@ -156,7 +156,7 @@ export function OrderManager() {
       alert("Debes escribir un motivo de modificación.");
       return;
     }
-    
+
     // Validar cantidades
     for (const det of editDetails) {
       if (det.cantidad < 0) {
@@ -188,7 +188,7 @@ export function OrderManager() {
           <h2 className="text-sm tracking-[0.3em] text-tertiary dark:text-[#e3b54a] font-bold uppercase mb-2">Despacho</h2>
           <h1 className="text-5xl md:text-7xl font-headline-xl text-primary dark:text-white">Pedidos.</h1>
         </div>
-        <button 
+        <button
           onClick={() => setIsProdModalOpen(true)}
           className="flex items-center gap-2 bg-tertiary text-white dark:bg-[#e3b54a] dark:text-black hover:bg-tertiary/90 dark:hover:bg-[#e3b54a]/90 px-6 py-3 rounded-xl font-bold transition-all shadow-md hover:shadow-lg w-max"
         >
@@ -206,26 +206,26 @@ export function OrderManager() {
         <div className="relative z-10">
           <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8 border-b border-outline-variant/50 dark:border-white/10 pb-4">
             <div className="flex gap-4 overflow-x-auto hide-scrollbar">
-              <button 
+              <button
                 onClick={() => setFilterTab('Pendientes')}
                 className={`pb-2 font-bold px-4 whitespace-nowrap transition-colors ${filterTab === 'Pendientes' ? 'text-tertiary dark:text-[#e3b54a] border-b-2 border-tertiary dark:border-[#e3b54a]' : 'text-on-surface-variant/50 hover:text-on-surface dark:text-white/40 dark:hover:text-white'}`}
               >
                 Nuevos / Pendientes
               </button>
-              <button 
+              <button
                 onClick={() => setFilterTab('Transito')}
                 className={`pb-2 font-bold px-4 whitespace-nowrap transition-colors ${filterTab === 'Transito' ? 'text-tertiary dark:text-[#e3b54a] border-b-2 border-tertiary dark:border-[#e3b54a]' : 'text-on-surface-variant/50 hover:text-on-surface dark:text-white/40 dark:hover:text-white'}`}
               >
                 En Tránsito
               </button>
-              <button 
+              <button
                 onClick={() => setFilterTab('Historial')}
                 className={`pb-2 font-bold px-4 whitespace-nowrap transition-colors ${filterTab === 'Historial' ? 'text-tertiary dark:text-[#e3b54a] border-b-2 border-tertiary dark:border-[#e3b54a]' : 'text-on-surface-variant/50 hover:text-on-surface dark:text-white/40 dark:hover:text-white'}`}
               >
                 Historial
               </button>
             </div>
-            <button 
+            <button
               onClick={() => setSortOrder(prev => prev === 'desc' ? 'asc' : 'desc')}
               className="px-4 py-1.5 bg-surface-variant/30 dark:bg-white/5 text-on-surface dark:text-white rounded-full text-[10px] font-bold border border-outline-variant/30 dark:border-white/10 hover:bg-surface-variant/50 dark:hover:bg-white/10 transition-colors uppercase tracking-wider"
             >
@@ -243,17 +243,16 @@ export function OrderManager() {
             ) : currentItems.map((pedido) => (
               <div key={pedido.id} className="group flex flex-col md:flex-row md:items-center justify-between p-4 bg-surface dark:bg-[#1a1a1a] rounded-2xl border border-outline-variant/50 dark:border-white/5 hover:border-tertiary/40 dark:hover:border-[#e3b54a]/30 transition-colors shadow-sm hover:shadow-md dark:shadow-none">
                 <div className="flex items-start gap-4 mb-4 md:mb-0">
-                  <div className={`p-3 rounded-xl flex-shrink-0 ${
-                    pedido.estado === 'Pendiente' ? 'bg-primary-container/20 text-primary-container dark:bg-[#e3b54a]/10 dark:text-[#e3b54a]' : 
-                    pedido.estado === 'Elaborado' ? 'bg-teal-100 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400' : 
-                    ['En Ruta', 'En Tránsito'].includes(pedido.estado) ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' : 
-                    pedido.estado === 'Cancelado' ? 'bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-400' :
-                    'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-                  }`}>
-                    {pedido.estado === 'Pendiente' ? <Clock className="w-6 h-6" /> : 
-                     pedido.estado === 'Elaborado' ? <CheckCircle className="w-6 h-6" /> : 
-                     ['En Ruta', 'En Tránsito'].includes(pedido.estado) ? <Package className="w-6 h-6" /> : 
-                     <CheckCircle className="w-6 h-6" />}
+                  <div className={`p-3 rounded-xl flex-shrink-0 ${pedido.estado === 'Pendiente' ? 'bg-primary-container/20 text-primary-container dark:bg-[#e3b54a]/10 dark:text-[#e3b54a]' :
+                      pedido.estado === 'Elaborado' ? 'bg-teal-100 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400' :
+                        ['En Ruta', 'En Tránsito'].includes(pedido.estado) ? 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' :
+                          pedido.estado === 'Cancelado' ? 'bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-400' :
+                            'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
+                    }`}>
+                    {pedido.estado === 'Pendiente' ? <Clock className="w-6 h-6" /> :
+                      pedido.estado === 'Elaborado' ? <CheckCircle className="w-6 h-6" /> :
+                        ['En Ruta', 'En Tránsito'].includes(pedido.estado) ? <Package className="w-6 h-6" /> :
+                          <CheckCircle className="w-6 h-6" />}
                   </div>
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-on-surface-variant/70 dark:text-white/40 font-bold mb-1">Tienda / Razón Social</p>
@@ -267,9 +266,9 @@ export function OrderManager() {
                       {pedido.fecha_entrega_esperada_inicio && pedido.fecha_entrega_esperada_fin && (
                         <>
                           <span className="w-1 h-1 bg-outline-variant dark:bg-white/20 rounded-full hidden sm:block"></span>
-                            <p className="text-xs font-medium text-tertiary dark:text-[#e3b54a] mt-2 bg-primary/10 dark:bg-[#e3b54a]/10 px-3 py-1 rounded-full inline-block">
-                      Entrega: {formatDeliveryDateRange(pedido.fecha_entrega_esperada_inicio, pedido.fecha_entrega_esperada_fin)}
-                    </p>
+                          <p className="text-xs font-medium text-tertiary dark:text-[#e3b54a] mt-2 bg-primary/10 dark:bg-[#e3b54a]/10 px-3 py-1 rounded-full inline-block">
+                            Entrega: {formatDeliveryDateRange(pedido.fecha_entrega_esperada_inicio, pedido.fecha_entrega_esperada_fin)}
+                          </p>
                         </>
                       )}
                     </div>
@@ -286,7 +285,7 @@ export function OrderManager() {
                     <p className="text-[10px] uppercase tracking-widest text-on-surface-variant/70 dark:text-white/40 font-bold mb-0.5 md:mb-1">Total</p>
                     <p className="text-lg md:text-xl font-bold text-tertiary dark:text-[#e3b54a] whitespace-nowrap">L {pedido.total}</p>
                   </div>
-                  
+
                   <div className="flex items-center gap-2 md:gap-4">
                     {['En Tránsito', 'Entregado'].includes(pedido.estado) && (
                       <button
@@ -301,7 +300,7 @@ export function OrderManager() {
                         <Receipt className="w-5 h-5 md:w-5 md:h-5" />
                       </button>
                     )}
-                    <button 
+                    <button
                       onClick={() => openModal(pedido)}
                       className="px-5 md:px-6 py-2.5 md:py-2 bg-white dark:bg-white/5 hover:bg-tertiary hover:text-white dark:hover:bg-[#e3b54a] dark:hover:text-black text-tertiary dark:text-white font-bold rounded-full transition-all border border-outline-variant/50 dark:border-white/10 hover:border-transparent text-sm cursor-pointer shadow-sm dark:shadow-none hover:shadow-md"
                     >
@@ -320,7 +319,7 @@ export function OrderManager() {
                 <p className="text-sm text-on-surface-variant dark:text-white/60 font-medium">
                   <span className="font-bold text-primary dark:text-white">{startIndex + 1}</span> - <span className="font-bold text-primary dark:text-white">{Math.min(startIndex + itemsPerPage, sortedPedidos.length)}</span> de <span className="font-bold text-primary dark:text-white">{sortedPedidos.length}</span> pedidos
                 </p>
-                
+
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-on-surface-variant dark:text-white/40">Por pág:</span>
                   <div className="flex bg-white dark:bg-[#1a1a1a] rounded-lg border border-outline-variant/50 dark:border-white/10 overflow-hidden">
@@ -336,9 +335,9 @@ export function OrderManager() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex items-center gap-2">
-                <button 
+                <button
                   onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
                   className="w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant/50 dark:border-white/10 text-on-surface-variant hover:bg-surface dark:hover:bg-white/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
@@ -348,7 +347,7 @@ export function OrderManager() {
                 <span className="text-sm font-bold w-10 text-center text-primary dark:text-white">
                   {currentPage} / {totalPages}
                 </span>
-                <button 
+                <button
                   onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
                   className="w-8 h-8 flex items-center justify-center rounded-lg border border-outline-variant/50 dark:border-white/10 text-on-surface-variant hover:bg-surface dark:hover:bg-white/5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
@@ -378,7 +377,7 @@ export function OrderManager() {
                 <X className="w-5 h-5 transition-transform duration-300 group-hover:rotate-90" />
               </button>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
               <div className="bg-white dark:bg-[#1a1a1a] p-4 rounded-xl border border-outline-variant/30 dark:border-white/5">
                 <p className="text-xs font-bold text-tertiary dark:text-[#e3b54a] uppercase tracking-wider mb-1">Tienda Solicitante</p>
@@ -392,7 +391,7 @@ export function OrderManager() {
                 <div className="md:col-span-2 bg-primary-container/20 dark:bg-[#e3b54a]/10 p-4 rounded-xl border border-primary/20 dark:border-[#e3b54a]/20">
                   <p className="text-xs font-bold text-primary dark:text-[#e3b54a] uppercase tracking-wider mb-1">Ventana de Entrega Asignada</p>
                   <p className="font-semibold text-on-surface dark:text-white text-sm">
-                      Entrega: {formatDeliveryDateRange(selectedOrder.fecha_entrega_esperada_inicio, selectedOrder.fecha_entrega_esperada_fin)}
+                    Entrega: {formatDeliveryDateRange(selectedOrder.fecha_entrega_esperada_inicio, selectedOrder.fecha_entrega_esperada_fin)}
                   </p>
                 </div>
               )}
@@ -405,7 +404,7 @@ export function OrderManager() {
                 {(isEditMode ? editDetails : selectedOrder.detalles)?.map((det: any, index: number) => (
                   <div key={det.id} className={`p-3 transition-opacity ${det.cantidad === 0 ? 'opacity-40 bg-red-50 dark:bg-red-950/10' : ''}`}>
                     <p className={`text-sm font-semibold text-on-surface dark:text-white break-words ${det.cantidad === 0 ? 'line-through text-red-500' : ''}`}>
-                      {det.producto_nombre} 
+                      {det.producto_nombre}
                       <span className="text-[10px] text-on-surface-variant/50 ml-1">({det.producto_sku})</span>
                       {det.cantidad === 0 && <span className="ml-2 text-[10px] text-red-600 dark:text-red-400 font-bold uppercase">Se eliminará</span>}
                     </p>
@@ -413,7 +412,7 @@ export function OrderManager() {
                       {isEditMode ? (
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-on-surface-variant dark:text-white/60">Cant:</span>
-                          <input 
+                          <input
                             type="number"
                             min="0"
                             value={Math.round(Number(det.cantidad))}
@@ -440,7 +439,7 @@ export function OrderManager() {
                         <span className="text-xs text-on-surface-variant dark:text-white/60">Cant: <span className="font-bold">{Math.round(Number(det.cantidad))}</span></span>
                       )}
                       <span className={`text-sm font-bold ${det.cantidad === 0 ? 'text-red-500 line-through' : 'text-primary dark:text-white'}`}>
-                        L {isEditMode ? (det.cantidad * (det.subtotal / (selectedOrder.detalles.find((d:any) => d.id === det.id)?.cantidad || 1))).toFixed(2) : det.subtotal}
+                        L {isEditMode ? (det.cantidad * (det.subtotal / (selectedOrder.detalles.find((d: any) => d.id === det.id)?.cantidad || 1))).toFixed(2) : det.subtotal}
                       </span>
                     </div>
                   </div>
@@ -470,7 +469,7 @@ export function OrderManager() {
                         <td className="text-center font-bold">
                           {isEditMode ? (
                             <div className="flex items-center justify-center gap-2">
-                              <input 
+                              <input
                                 type="number"
                                 min="0"
                                 value={Math.round(Number(det.cantidad))}
@@ -498,7 +497,7 @@ export function OrderManager() {
                           )}
                         </td>
                         <td className={`text-right ${det.cantidad === 0 ? 'text-red-500 line-through' : ''}`}>
-                          L {isEditMode ? (det.cantidad * (det.subtotal / (selectedOrder.detalles.find((d:any) => d.id === det.id)?.cantidad || 1))).toFixed(2) : det.subtotal}
+                          L {isEditMode ? (det.cantidad * (det.subtotal / (selectedOrder.detalles.find((d: any) => d.id === det.id)?.cantidad || 1))).toFixed(2) : det.subtotal}
                         </td>
                       </tr>
                     ))}
@@ -513,21 +512,21 @@ export function OrderManager() {
               {isEditMode && (
                 <div className="mt-4 p-4 bg-primary-container/10 dark:bg-[#e3b54a]/5 rounded-xl border border-primary-container/20 dark:border-[#e3b54a]/20">
                   <label className="block text-[10px] font-semibold mb-2 text-primary dark:text-[#e3b54a] uppercase">Motivo de la Modificación *</label>
-                  <textarea 
+                  <textarea
                     value={editMotivo}
                     onChange={(e) => setEditMotivo(e.target.value)}
                     placeholder="Ej. Falta de stock en bodega, solo se entregan 5 unidades..."
                     className="w-full bg-white dark:bg-black border border-outline-variant/50 dark:border-white/10 rounded-xl py-2 px-3 text-sm text-on-surface dark:text-white focus:outline-none focus:border-tertiary dark:focus:border-[#e3b54a] resize-none h-20 mb-3"
                   />
                   <div className="flex justify-end gap-3">
-                    <button 
+                    <button
                       onClick={() => setIsEditMode(false)}
                       disabled={isUpdating}
                       className="px-4 py-2 rounded-lg font-bold text-sm text-on-surface-variant hover:bg-outline-variant/20 dark:text-white/60 dark:hover:bg-white/10 transition-colors"
                     >
                       Cancelar
                     </button>
-                    <button 
+                    <button
                       onClick={handleUpdateQuantities}
                       disabled={isUpdating}
                       className="px-4 py-2 rounded-lg font-bold text-sm bg-primary text-white hover:bg-tertiary dark:bg-[#e3b54a] dark:text-black dark:hover:bg-white transition-colors flex items-center gap-2"
@@ -541,14 +540,14 @@ export function OrderManager() {
               {/* Botón Activar Edición */}
               {!isEditMode && ['Pendiente', 'Elaborado'].includes(selectedOrder.estado) && (
                 <div className="mt-4 flex justify-end gap-3 flex-wrap">
-                  <button 
+                  <button
                     onClick={() => setIsAddProductModalOpen(true)}
                     className="flex items-center gap-2 px-4 py-2 bg-primary text-white hover:bg-tertiary dark:bg-primary-container dark:text-white dark:hover:bg-[#e3b54a] dark:hover:text-black font-bold rounded-lg transition-colors text-sm shadow-sm"
                   >
                     + Agregar Producto
                   </button>
                   {selectedOrder.detalles?.length > 0 && (
-                    <button 
+                    <button
                       onClick={() => setIsEditMode(true)}
                       className="flex items-center gap-2 px-4 py-2 bg-surface-variant/30 hover:bg-surface-variant/50 dark:bg-white/5 dark:hover:bg-white/10 text-on-surface dark:text-white font-bold rounded-lg transition-colors text-sm border border-outline-variant/50 dark:border-white/10"
                     >
@@ -562,8 +561,8 @@ export function OrderManager() {
             <div className="mb-6">
               <label className="block text-xs font-bold mb-2 text-on-surface-variant dark:text-white/60 uppercase tracking-wider">Actualizar Estado</label>
               <div className="flex items-center gap-4">
-                <select 
-                  value={selectedOrder.estado} 
+                <select
+                  value={selectedOrder.estado}
                   onChange={e => handleStatusChange(selectedOrder.id, e.target.value)}
                   className="flex-1 bg-white dark:bg-black border border-outline-variant/50 dark:border-white/10 rounded-xl py-3 px-4 text-on-surface dark:text-white focus:outline-none focus:border-tertiary dark:focus:border-[#e3b54a]"
                 >
@@ -573,9 +572,9 @@ export function OrderManager() {
                   <option value="Entregado">Entregado</option>
                   <option value="Cancelado">Cancelado</option>
                 </select>
-                
+
                 {selectedOrder.estado === 'Entregado' && (
-                  <button 
+                  <button
                     onClick={() => setIsFacturaModalOpen(true)}
                     className="shrink-0 flex items-center gap-2 px-6 py-3 bg-tertiary text-white dark:bg-[#e3b54a] dark:text-black font-bold rounded-xl hover:opacity-80 transition-opacity"
                   >
@@ -585,15 +584,15 @@ export function OrderManager() {
                 )}
               </div>
             </div>
-            
+
           </div>
         </div>
       )}
 
       {/* Production Summary Modal */}
       {isProdModalOpen && (
-        <ProductionSummaryModal 
-          isOpen={isProdModalOpen} 
+        <ProductionSummaryModal
+          isOpen={isProdModalOpen}
           onClose={() => setIsProdModalOpen(false)}
           pedidos={pedidos}
           onOrdersUpdated={cargarPedidos}
@@ -605,10 +604,10 @@ export function OrderManager() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-surface dark:bg-[#0f0f0f] w-full max-w-md rounded-3xl p-6 shadow-2xl border border-outline-variant/30 dark:border-white/10">
             <h3 className="text-xl font-bold mb-4 text-on-surface dark:text-white">Agregar Producto al Pedido</h3>
-            
+
             <div className="mb-4">
               <label className="block text-xs font-bold mb-2 text-on-surface-variant dark:text-white/60 uppercase">Producto</label>
-              <select 
+              <select
                 value={newProductId}
                 onChange={e => setNewProductId(e.target.value)}
                 className="w-full bg-white dark:bg-black border border-outline-variant/50 dark:border-white/10 rounded-xl py-3 px-4 text-sm text-on-surface dark:text-white focus:outline-none focus:border-tertiary dark:focus:border-[#e3b54a]"
@@ -622,7 +621,7 @@ export function OrderManager() {
 
             <div className="mb-6">
               <label className="block text-xs font-bold mb-2 text-on-surface-variant dark:text-white/60 uppercase">Cantidad</label>
-              <input 
+              <input
                 type="number"
                 min="1"
                 value={newProductQuantity}
@@ -632,13 +631,13 @@ export function OrderManager() {
             </div>
 
             <div className="flex gap-3">
-              <button 
+              <button
                 onClick={() => setIsAddProductModalOpen(false)}
                 className="flex-1 py-3 px-4 bg-surface dark:bg-[#1a1a1a] text-on-surface dark:text-white font-bold rounded-xl border border-outline-variant/50 dark:border-white/10 hover:bg-outline-variant/30 dark:hover:bg-white/5"
               >
                 Cancelar
               </button>
-              <button 
+              <button
                 onClick={handleAddProduct}
                 disabled={isAddingProduct || !newProductId}
                 className="flex-1 py-3 px-4 bg-tertiary text-white dark:bg-[#e3b54a] dark:text-black font-bold rounded-xl shadow-md hover:-translate-y-0.5 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
@@ -655,6 +654,10 @@ export function OrderManager() {
         isOpen={isFacturaModalOpen}
         onClose={() => setIsFacturaModalOpen(false)}
         pedido={selectedOrder}
+        onFacturaUpdated={(pedidoId, updates) => {
+          setPedidos(prev => prev.map(p => p.id === pedidoId ? { ...p, ...updates } : p));
+          setSelectedOrder((prev: any) => prev && prev.id === pedidoId ? { ...prev, ...updates } : prev);
+        }}
       />
     </div>
   );
