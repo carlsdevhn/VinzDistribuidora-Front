@@ -4,6 +4,7 @@ import { getProductos, getCategorias, createProducto, updateProducto, deleteProd
 import { QuoteModal } from '../../components/admin/QuoteModal';
 import { AdminProductCardSkeleton } from '../../components/ui/Skeleton';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { useNotification } from '../../context/NotificationContext';
 
 interface Producto {
   id: string;
@@ -19,6 +20,7 @@ interface Producto {
 }
 
 export function ProductManager() {
+  const { showNotification } = useNotification();
   const [productos, setProductos] = useState<Producto[]>([]);
   const [categorias, setCategorias] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -143,8 +145,10 @@ export function ProductManager() {
 
       if (editingId) {
         await updateProducto(editingId, data);
+        showNotification('success', 'Producto actualizado correctamente');
       } else {
         await createProducto(data);
+        showNotification('success', 'Producto creado correctamente');
       }
       
       setIsModalOpen(false);
@@ -183,9 +187,10 @@ export function ProductManager() {
           setSavingDiscountId(prod.id);
           const updated = await updateProducto(prod.id, { descuento_activo: false });
           setProductos(prev => prev.map(p => p.id === prod.id ? { ...p, ...updated } : p));
+          showNotification('success', `Descuento desactivado para ${prod.nombre}`);
         } catch (error: any) {
           console.error("Error al desactivar descuento:", error);
-          alert(`Error al desactivar descuento: ${error.message}`);
+          showNotification('error', `Error al desactivar descuento: ${error.message}`);
         } finally {
           setSavingDiscountId(null);
         }
@@ -219,9 +224,10 @@ export function ProductManager() {
       });
       setProductos(prev => prev.map(p => p.id === prod.id ? { ...p, ...updated } : p));
       setDiscountDrafts(prev => ({ ...prev, [prod.id]: String(pct) }));
+      showNotification('success', `Descuento del ${pct}% aplicado a ${prod.nombre}`);
     } catch (error: any) {
       console.error("Error al guardar descuento:", error);
-      alert(`Error al guardar descuento: ${error.message}`);
+      showNotification('error', `Error al guardar descuento: ${error.message}`);
     } finally {
       setSavingDiscountId(null);
     }
@@ -417,13 +423,13 @@ export function ProductManager() {
                       type="button"
                       disabled={savingDiscountId === prod.id}
                       onClick={(e) => handleToggleCardDiscount(prod, e)}
-                      className={`w-9 h-5 rounded-full transition-colors duration-300 flex items-center px-0.5 ${
-                        isDiscountExpanded ? 'bg-tertiary dark:bg-[#e3b54a]' : 'bg-gray-300 dark:bg-white/15'
+                      className={`shrink-0 w-10 h-5 rounded-full transition-colors duration-300 flex items-center px-0.5 shadow-sm ${
+                        isDiscountExpanded ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400'
                       }`}
                       title={isDiscountExpanded ? 'Desactivar descuento' : 'Activar descuento'}
                     >
-                      <div className={`w-4 h-4 rounded-full bg-white dark:bg-black shadow-sm transition-transform duration-300 ${
-                        isDiscountExpanded ? 'translate-x-4' : 'translate-x-0'
+                      <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-300 ${
+                        isDiscountExpanded ? 'translate-x-5' : 'translate-x-0'
                       }`} />
                     </button>
                   </div>
@@ -510,15 +516,15 @@ export function ProductManager() {
                     <textarea rows={3} value={formData.descripcion} onChange={e => setFormData({...formData, descripcion: e.target.value})} className="w-full bg-white dark:bg-[#1a1a1a] border border-outline-variant/50 dark:border-white/10 rounded-xl py-3 px-4 text-sm text-on-surface dark:text-white focus:outline-none focus:ring-2 focus:ring-tertiary/50 transition-all shadow-sm resize-none"></textarea>
                   </div>
                   
-                  <div className="md:col-span-2 flex items-center justify-between bg-surface-variant/30 dark:bg-[#1a1a1a] p-5 rounded-2xl border border-outline-variant/40 dark:border-white/10 mt-1">
-                    <div>
+                  <div className="md:col-span-2 flex items-center justify-between gap-4 bg-surface-variant/30 dark:bg-[#1a1a1a] p-5 rounded-2xl border border-outline-variant/40 dark:border-white/10 mt-1">
+                    <div className="min-w-0">
                       <h3 className="font-bold text-sm text-on-surface dark:text-white">Estado del Producto</h3>
                       <p className="text-xs text-on-surface-variant/70 dark:text-white/50 mt-0.5">Si está deshabilitado, no aparecerá en el catálogo.</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setFormData({...formData, estado: !formData.estado})}
-                      className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${formData.estado ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600'}`}
+                      className={`relative shrink-0 inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${formData.estado ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600'}`}
                     >
                       <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 ${formData.estado ? 'translate-x-6' : 'translate-x-1'}`} />
                     </button>
@@ -526,10 +532,10 @@ export function ProductManager() {
 
                   {/* Apartado de Descuento en el modal */}
                   <div className="md:col-span-2 bg-surface-variant/30 dark:bg-[#1a1a1a] p-5 rounded-2xl border border-outline-variant/40 dark:border-white/10 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0">
                         <h3 className="font-bold text-sm text-on-surface dark:text-white flex items-center gap-2">
-                          <Tag className="w-4 h-4 text-tertiary dark:text-[#e3b54a]" />
+                          <Tag className="w-4 h-4 shrink-0 text-tertiary dark:text-[#e3b54a]" />
                           Descuento del Producto
                         </h3>
                         <p className="text-xs text-on-surface-variant/70 dark:text-white/50 mt-0.5">Activa un porcentaje de descuento promocional para este producto.</p>
@@ -541,9 +547,9 @@ export function ProductManager() {
                           descuento_activo: !formData.descuento_activo,
                           descuento_porcentaje: !formData.descuento_activo && !formData.descuento_porcentaje ? '10' : formData.descuento_porcentaje
                         })}
-                        className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${formData.descuento_activo ? 'bg-tertiary dark:bg-[#e3b54a]' : 'bg-gray-400 dark:bg-gray-600'}`}
+                        className={`relative shrink-0 inline-flex h-7 w-12 items-center rounded-full transition-colors duration-300 ${formData.descuento_activo ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600'}`}
                       >
-                        <span className={`inline-block h-5 w-5 transform rounded-full bg-white dark:bg-black shadow-md transition-transform duration-300 ${formData.descuento_activo ? 'translate-x-6' : 'translate-x-1'}`} />
+                        <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition-transform duration-300 ${formData.descuento_activo ? 'translate-x-6' : 'translate-x-1'}`} />
                       </button>
                     </div>
 
